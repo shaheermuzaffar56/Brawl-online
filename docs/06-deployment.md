@@ -12,7 +12,7 @@ Maze Brawl is a single Node.js process that serves both the website and the WebS
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `MAX_ROOMS` | `200` | Room cap |
 | `MAX_CONNECTIONS` | `1000` | Socket connection cap |
-| `CORS_ORIGIN` | unset | Only if the client is served from a different domain |
+| `CORS_ORIGIN` | unset | Comma-separated origins allowed when the client is served from a different domain (e.g. Netlify) |
 
 ## 2. Deploy to Render (recommended, free)
 
@@ -41,7 +41,7 @@ Netlify only serves static files, so it hosts the **client** while the game serv
 
 1. Deploy the server to Render (§2). Note its URL, e.g. `https://maze-brawl-xxxx.onrender.com`.
 2. On Netlify, import the repository. `netlify.toml` already sets the build (`npm run build:static`) and the publish folder (`dist`).
-3. In Netlify → *Site configuration → Environment variables*, set `GAME_SERVER_URL` to the Render URL and redeploy.
+3. `netlify.toml` sets `GAME_SERVER_URL` to the Render URL. If yours differs, override it in Netlify → *Site configuration → Environment variables* and redeploy.
    Or from a terminal: `GAME_SERVER_URL=https://… npm run build:static && npx netlify-cli deploy --prod --dir dist`.
 4. On Render, set `CORS_ORIGIN` to the Netlify URL (e.g. `https://maze-brawl.netlify.app`).
 

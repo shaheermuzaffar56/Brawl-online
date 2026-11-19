@@ -12,5 +12,5 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
-      - key: CORS_ORIGIN # the Netlify site that serves the client
-        value: https://brawl-online-mb.netlify.app
+      - key: CORS_ORIGIN # Netlify sites that serve the client (comma-separated)
+        value: https://stellular-kashata-29a5cb.netlify.app,https://brawl-online-mb.netlify.app
