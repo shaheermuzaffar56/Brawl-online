@@ -1,7 +1,7 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: maze-brawl
+    name: brawl-online-mb
     runtime: node
     plan: free
     buildCommand: npm ci --omit=dev
@@ -12,5 +12,5 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
-      - key: CORS_ORIGIN # the Netlify site URL, e.g. https://maze-brawl.netlify.app
-        sync: false
+      - key: CORS_ORIGIN # the Netlify site that serves the client
+        value: https://brawl-online-mb.netlify.app
