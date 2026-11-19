@@ -20,7 +20,9 @@ import {
 const INTERP_MS = 110;
 const MAX_PENDING = 120;
 
-const socket = io({ transports: ['websocket', 'polling'] });
+// Empty when the page is served by the game server itself; set by the static build otherwise.
+const SERVER_URL = document.querySelector('meta[name="game-server"]')?.content || undefined;
+const socket = io(SERVER_URL, { transports: ['websocket', 'polling'] });
 const canvas = document.getElementById('cv');
 const ctx = canvas.getContext('2d');
 const view = { width: innerWidth, height: innerHeight, dpr: 1, scale: 1 };

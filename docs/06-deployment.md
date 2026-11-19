@@ -35,7 +35,19 @@ curl http://localhost:3000/healthz
 
 The image runs as the non-root `node` user and includes a `HEALTHCHECK`.
 
-## 4. Other hosts
+## 4. Netlify (static client) + Render (game server)
+
+Netlify only serves static files, so it hosts the **client** while the game server stays on Render.
+
+1. Deploy the server to Render (§2). Note its URL, e.g. `https://maze-brawl-xxxx.onrender.com`.
+2. On Netlify, import the repository. `netlify.toml` already sets the build (`npm run build:static`) and the publish folder (`dist`).
+3. In Netlify → *Site configuration → Environment variables*, set `GAME_SERVER_URL` to the Render URL and redeploy.
+   Or from a terminal: `GAME_SERVER_URL=https://… npm run build:static && npx netlify-cli deploy --prod --dir dist`.
+4. On Render, set `CORS_ORIGIN` to the Netlify URL (e.g. `https://maze-brawl.netlify.app`).
+
+`scripts/build-static.js` copies `public/` and `shared/` into `dist/`, bundles the Socket.IO client, writes the server URL into a `<meta name="game-server">` tag, and emits a `_headers` file whose Content-Security-Policy only allows connections to that server. The build fails if `GAME_SERVER_URL` is missing.
+
+## 5. Other hosts
 
 | Host | Notes |
 |---|---|
@@ -43,23 +55,23 @@ The image runs as the non-root `node` user and includes a `HEALTHCHECK`.
 | Fly.io | `fly launch` detects the Dockerfile |
 | VPS (Ubuntu) | Install Node 20+, `npm ci --omit=dev`, run with `pm2 start server/index.js --name maze-brawl`, put Nginx in front with WebSocket upgrade headers |
 
-Static-only hosts (GitHub Pages, Netlify, Vercel static) **cannot** run the game server.
+Static-only hosts (GitHub Pages, Netlify, Vercel static) **cannot** run the game server on their own; use the split setup in §4.
 
-## 5. Continuous integration
+## 6. Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 1. `npm ci`
 2. `npm test` on Node 20 and 22
 3. Boots the server and checks `/healthz`
 
-## 6. Monitoring
+## 7. Monitoring
 
 - **Health:** `GET /healthz` (Render uses it to restart unhealthy instances).
 - **Logs:** one JSON object per line, e.g.
   `{"time":"…","level":"info","msg":"room.created","code":"2n9ms","mode":"dm",…}`
 - **Events logged:** `server.started`, `server.stopping`, `room.created`, `room.closed`, `room.tick_failed`, `socket.handler_failed`.
 
-## 7. Release checklist
+## 8. Release checklist
 
 - [ ] `npm test` green
 - [ ] CI green on `main`

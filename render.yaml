@@ -12,3 +12,5 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
+      - key: CORS_ORIGIN # the Netlify site URL, e.g. https://maze-brawl.netlify.app
+        sync: false
