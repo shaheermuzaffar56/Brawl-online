@@ -24,6 +24,8 @@ const socket = io({ transports: ['websocket', 'polling'] });
 const canvas = document.getElementById('cv');
 const ctx = canvas.getContext('2d');
 const view = { width: innerWidth, height: innerHeight, dpr: 1, scale: 1 };
+const lobbyMap = buildMap('streets');
+const lobbyMapImage = renderMapImage(lobbyMap);
 
 let match = null, map = null, mapImage = null, meId = null;
 let snapshots = [];
@@ -31,6 +33,52 @@ let pending = [], seq = 0, swapQueued = false, showBoard = false;
 let pred = null, corr = { x: 0, y: 0 }, meWasAlive = false;
 let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
+
+function drawLobbyBattle(now) {
+  const t = now / 1000;
+  const center = { x: (MAP_W * TILE) / 2, y: (MAP_H * TILE) / 2 };
+  const fighters = [
+    { i: 'demo-a', n: 'Viper', c: '#c6f432', h: 1, w: 'ar', phase: 0, radius: 185 },
+    { i: 'demo-b', n: 'Nova', c: '#ff6b5b', h: 2, w: 'sg', phase: 2.2, radius: 145 },
+    { i: 'demo-c', n: 'Ghost', c: '#4ea3ff', h: 3, w: 'pistol', phase: 4.1, radius: 220 },
+    { i: 'demo-d', n: 'Hex', c: '#ff9a3c', h: 4, w: 'rpg', phase: 5.3, radius: 105 },
+  ];
+  const players = fighters.map((p, index) => {
+    const a = t * (index % 2 ? -.22 : .18) + p.phase;
+    const x = center.x + Math.cos(a) * p.radius;
+    const y = center.y + Math.sin(a * 1.35) * p.radius * .58;
+    const target = fighters[(index + 1) % fighters.length];
+    const ta = t * ((index + 1) % 2 ? -.22 : .18) + target.phase;
+    const tx = center.x + Math.cos(ta) * target.radius;
+    const ty = center.y + Math.sin(ta * 1.35) * target.radius * .58;
+    return { ...p, x, y, a: Math.atan2(ty - y, tx - x), al: true, hp: 62 + index * 9 };
+  });
+  const projectiles = players.map((p, index) => {
+    const target = players[(index + 1) % players.length];
+    const progress = (t * (1.2 + index * .08) + index * .23) % 1;
+    const x = p.x + (target.x - p.x) * progress;
+    const y = p.y + (target.y - p.y) * progress;
+    return { i: `demo-shot-${index}`, k: index === 3 ? 'r' : 'b', x, y, vx: (target.x - p.x) * 3, vy: (target.y - p.y) * 3 };
+  });
+  const camera = {
+    x: center.x + Math.sin(t * .11) * 55,
+    y: center.y + Math.cos(t * .09) * 35,
+  };
+  drawFrame(ctx, view, {
+    map: lobbyMap,
+    mapImage: lobbyMapImage,
+    camera,
+    players,
+    projectiles,
+    pickups: lobbyMap.pickups.map((p) => ({ ...p, available: true })),
+    particles: [],
+    now,
+    teams: false,
+    meId: '',
+    sticks: {},
+    touch: false,
+  });
+}
 
 const input = new Input(canvas, {
   onSwap: () => { if (match) swapQueued = true; },
@@ -93,7 +141,7 @@ async function enter(event, payload) {
 
 const lobby = initLobby({
   onProfile: () => { if (socket.connected) socket.emit('profile:set', profile, () => {}); },
-  onQuick: () => enter('match:quick', {}),
+  onQuick: () => enter('match:quick', { ...lobby.options, visibility: 'public', bots: true }),
   onCreate: (o) => enter('match:create', o),
   onPractice: (o) => enter('match:practice', o),
   onJoin: (code) => {
@@ -234,7 +282,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!match) { lobby.drawPreview(now); return; }
+  if (!match) {
+    drawLobbyBattle(now);
+    lobby.drawPreview(now);
+    return;
+  }
 
   sendInputs(dt);
   const d = latest();

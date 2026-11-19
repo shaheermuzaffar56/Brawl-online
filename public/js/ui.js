@@ -41,6 +41,20 @@ function segmented(el, items, current, onPick) {
 
 /* ---------------------------------------------------------------- lobby */
 export function initLobby(handlers) {
+  const modeDescriptions = {
+    dm: 'Every fighter for themselves. First to 15 eliminations wins.',
+    tdm: 'Red versus Blue. Coordinate with your squad to reach 30 first.',
+  };
+  const updateModeDescription = () => { $('#modeDesc').textContent = modeDescriptions[options.mode] || ''; };
+
+  for (const button of document.querySelectorAll('[data-jump]')) {
+    button.addEventListener('click', () => {
+      const target = document.getElementById(button.dataset.jump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      for (const item of document.querySelectorAll('.rail-item')) item.classList.toggle('active', item === button);
+    });
+  }
+
   const nm = $('#nm');
   nm.value = profile.name;
   nm.addEventListener('input', () => { profile.name = nm.value.slice(0, 14) || 'Player'; saveProfile(); handlers.onProfile(profile); });
@@ -57,7 +71,10 @@ export function initLobby(handlers) {
   });
 
   segmented($('#hats'), HATS.map((h, i) => [i, h]), profile.hat, (v) => { profile.hat = Number(v); saveProfile(); handlers.onProfile(profile); });
-  segmented($('#sMode'), Object.entries(MODES).map(([k, m]) => [k, m.name]), options.mode, (v) => { options.mode = v; saveOptions(); });
+  segmented($('#sMode'), Object.entries(MODES).map(([k, m]) => [k, m.name]), options.mode, (v) => {
+    options.mode = v; saveOptions(); updateModeDescription();
+  });
+  updateModeDescription();
   segmented($('#sMap'), Object.entries(MAPS), options.map, (v) => { options.map = v; saveOptions(); });
   segmented($('#sVis'), [['public', 'Public'], ['private', 'Private']], options.visibility, (v) => { options.visibility = v; saveOptions(); });
   const cb = $('#cBots');
@@ -72,6 +89,7 @@ export function initLobby(handlers) {
 
   const pv = $('#pv').getContext('2d');
   return {
+    options,
     drawPreview(t) {
       pv.setTransform(1, 0, 0, 1, 0, 0); pv.clearRect(0, 0, 300, 300);
       pv.setTransform(3, 0, 0, 3, 0, 0);
@@ -99,6 +117,7 @@ export function renderMatchList(matches) {
 export function showLobby(show) {
   $('#lobby').hidden = !show;
   $('#hud').hidden = show;
+  document.body.classList.toggle('lobby-open', show);
 }
 
 /* ------------------------------------------------------------------ HUD */

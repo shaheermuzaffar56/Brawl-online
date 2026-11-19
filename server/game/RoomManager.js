@@ -61,7 +61,11 @@ export class RoomManager {
   quickPlay(playerId, profile, preferred = {}) {
     if (this.playerRoom.has(playerId)) return { error: ERRORS.ALREADY_IN_ROOM };
     const candidates = [...this.rooms.values()]
-      .filter((r) => r.visibility === 'public' && !r.practice && !r.isFull)
+      .filter((r) =>
+        r.visibility === 'public'
+        && !r.practice
+        && !r.isFull
+        && (!preferred.mode || r.mode === preferred.mode))
       .sort((a, b) => b.humanCount - a.humanCount);
     if (candidates.length) return this.place(candidates[0], playerId, profile);
     const created = this.createRoom({ mode: preferred.mode || 'dm', map: preferred.map || 'field', visibility: 'public', bots: true });
