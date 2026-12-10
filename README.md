@@ -2,7 +2,7 @@
 
 A cross-platform, real-time multiplayer top-down shooter that runs in the browser. Phones and PCs play in the same match. The game runs on an **authoritative Node.js server**: clients send inputs, the server simulates the world and broadcasts the result, so no client can give itself extra health or speed.
 
-![Node](https://img.shields.io/badge/node-%3E%3D20-339933) ![Tests](https://img.shields.io/badge/tests-41%20passing-c6f432) ![License](https://img.shields.io/badge/license-MIT-blue)
+![Node](https://img.shields.io/badge/node-%3E%3D20-339933) ![Tests](https://img.shields.io/badge/tests-42%20passing-c6f432) ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ## Features
 
@@ -15,7 +15,7 @@ A cross-platform, real-time multiplayer top-down shooter that runs in the browse
 | Bots | Server-side AI fills empty slots and powers single-player practice |
 | Crossplay | Keyboard + mouse on PC, twin virtual thumbsticks on touch screens |
 | Netcode | 30 Hz server simulation, 15 Hz snapshots, client-side prediction with reconciliation, interpolation of other players |
-| Ops | `/healthz` endpoint, structured JSON logs, rate limiting, input validation, graceful shutdown, Docker image, CI |
+| Ops | `/healthz` endpoint, structured JSON logs, rate limiting, input validation, graceful shutdown, Docker image, Netlify + Render split hosting |
 
 ## Quick start
 
@@ -24,7 +24,7 @@ git clone https://github.com/<your-username>/maze-brawl.git
 cd maze-brawl
 npm install
 npm start              # http://localhost:3000
-npm test               # 41 automated tests
+npm test               # 42 automated tests
 ```
 
 Open the URL in two browser windows (or a phone on the same Wi-Fi using your computer's IP address) to play against yourself.
@@ -52,22 +52,29 @@ maze-brawl/
 │   ├── index.html
 │   ├── css/style.css
 │   └── js/ (main, input, renderer, ui)
+├── scripts/build-static.js   # builds dist/ for Netlify
 ├── tests/                    # node:test suites
-├── docs/                     # SDLC documentation
-├── Dockerfile · render.yaml · .github/workflows/ci.yml
+├── docs/                     # SDLC documentation and diagrams
+├── Dockerfile · render.yaml · netlify.toml
 ```
 
 ## Documentation (SDLC)
 
-| Phase | Document |
-|---|---|
-| Planning | [01 Project plan](docs/01-project-plan.md) |
-| Requirements | [02 Software requirements specification](docs/02-requirements.md) |
-| Design | [03 System design](docs/03-system-design.md) · [04 API reference](docs/04-api-reference.md) |
-| Testing | [05 Test plan and report](docs/05-testing.md) |
-| Deployment | [06 Deployment guide](docs/06-deployment.md) |
-| Operation | [07 User guide](docs/07-user-guide.md) |
-| Maintenance | [08 Maintenance and roadmap](docs/08-maintenance.md) · [CHANGELOG](CHANGELOG.md) |
+| Phase | Document | Diagrams inside |
+|---|---|---|
+| Planning | [01 Vision, scope and project plan](docs/01-project-plan.md) | SDLC iterations, work breakdown |
+| Requirements | [02 Software requirements specification](docs/02-requirements.md) | Product context, use case diagram |
+| Design | [03 Software design document](docs/03-system-design.md) | C4 context and containers, components, class, 6 sequence, 3 state machine, server-tick activity, bot AI flowchart |
+| Design | [04 API and protocol reference](docs/04-api-reference.md) | Message flow |
+| Design | [09 Data dictionary](docs/09-data-dictionary.md) | Entity–relationship diagram |
+| Design | [10 UI / UX design](docs/10-ui-design.md) | Screen navigation, wireframes, map layouts |
+| Testing | [05 Test plan and report](docs/05-testing.md) | Test pyramid |
+| Testing | [11 Traceability matrix](docs/11-traceability-matrix.md) | Requirement → design → code → test |
+| Deployment | [06 Deployment and operations guide](docs/06-deployment.md) | Deployment diagram, static build flow |
+| Operation | [07 User manual](docs/07-user-guide.md) | Play flow |
+| Maintenance | [08 Maintenance, known issues and roadmap](docs/08-maintenance.md) · [CHANGELOG](CHANGELOG.md) | Scaling path |
+
+Diagrams are written in [Mermaid](https://mermaid.js.org) and render directly on GitHub.
 
 ## Tech stack
 

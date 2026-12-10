@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- New lobby design (from Figma): navigation rail, command card, fighter card with live preview, animated demo battle in the background.
+- Static client build for Netlify (`npm run build:static`, `scripts/build-static.js`, `netlify.toml`) with the game server on Render.
+- `CORS_ORIGIN` setting so a client on another domain can connect.
+- `.gitignore`, `.env.example`, `.dockerignore`.
+- Documentation: vision and scope, use case / class / sequence / state / activity / ER diagrams, data dictionary (`docs/09`), UI design with wireframes and generated map layouts (`docs/10`), traceability matrix (`docs/11`).
+
+### Changed
+- Render service renamed to `brawl-online-mb`; CORS allows the Netlify origins.
+- Netlify build works without dashboard settings (`GAME_SERVER_URL` set in `netlify.toml`).
+- Docs corrected: there is no CI workflow yet; Quick play only joins rooms of the selected mode.
+- Lobby: public matches moved above "Create a match"; colour swatches and headgear each fit on one row; bigger fighter preview; Team deathmatch badge reads "TDM" instead of "2V2"; rail highlight follows scrolling; keyboard controls card hidden on touch devices.
+- Lobby on landscape phones: compact header so Quick play, Practice and Join fit without scrolling.
+
+### Removed
+- "Settings" rail button (it only scrolled to the fighter card).
+
+### Fixed (UI)
+- Phone bottom navigation: the four tabs were squashed into one corner by the Settings button; they now share the bar equally.
+
+### Fixed
+- K1: a modified client sending inputs at the 40/s rate limit could move ~33% faster (293 instead of 220 px/s). Each player now has a movement budget that refills at one input per tick (burst 3), so extra inputs no longer add speed. Regression test T-42.
+
 ## [1.0.0] - 2026-11-19
 
 ### Added
@@ -16,7 +41,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Client-side prediction with reconciliation; interpolation of other players.
 - Input validation, rate limiting, payload size limit, connection cap, security headers.
 - `/healthz` and `/api/matches` endpoints, structured JSON logs, graceful shutdown.
-- 41 automated tests, GitHub Actions CI, Dockerfile, Render blueprint.
+- 41 automated tests, Dockerfile, Render blueprint.
 - SDLC documentation in `docs/`.
 
 ## [0.1.0] - 2026-11-19

@@ -47,13 +47,19 @@ export function initLobby(handlers) {
   };
   const updateModeDescription = () => { $('#modeDesc').textContent = modeDescriptions[options.mode] || ''; };
 
-  for (const button of document.querySelectorAll('[data-jump]')) {
+  const railItems = [...document.querySelectorAll('[data-jump]')];
+  const markActive = (id) => { for (const item of railItems) item.classList.toggle('active', item.dataset.jump === id); };
+  for (const button of railItems) {
     button.addEventListener('click', () => {
-      const target = document.getElementById(button.dataset.jump);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      for (const item of document.querySelectorAll('.rail-item')) item.classList.toggle('active', item === button);
+      document.getElementById(button.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      markActive(button.dataset.jump);
     });
   }
+  // Follow scrolling too: highlight the section crossing the upper third of the screen.
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) markActive(e.target.id);
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  for (const item of railItems) { const s = document.getElementById(item.dataset.jump); if (s) spy.observe(s); }
 
   const nm = $('#nm');
   nm.value = profile.name;
@@ -92,8 +98,8 @@ export function initLobby(handlers) {
     options,
     drawPreview(t) {
       pv.setTransform(1, 0, 0, 1, 0, 0); pv.clearRect(0, 0, 300, 300);
-      pv.setTransform(3, 0, 0, 3, 0, 0);
-      drawCharacter(pv, 50, 50, t / 900, profile.color, profile.hat, 'ar');
+      pv.setTransform(4, 0, 0, 4, 0, 0);
+      drawCharacter(pv, 37.5, 37.5, t / 900, profile.color, profile.hat, 'ar');
     },
   };
 }

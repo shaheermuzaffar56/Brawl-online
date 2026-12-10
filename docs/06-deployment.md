@@ -1,80 +1,216 @@
-# 06 · Deployment Guide
+# 06 · Deployment and Operations Guide
 
-Maze Brawl is a single Node.js process that serves both the website and the WebSocket game server. Any host that runs Node 20+ and supports WebSockets works. The recommended free option is **Render**.
+Maze Brawl is one Node.js process that can serve both the website and the WebSocket game server. In production the website is served from Netlify and the game server runs on Render.
 
-## 1. Environment variables
+## 1. Deployment architecture
+
+```mermaid
+flowchart LR
+  subgraph Players
+    PC["PC browser"]
+    PH["Phone browser"]
+  end
+
+  subgraph Netlify["Netlify (CDN)"]
+    D["dist/<br/>index.html with meta game-server<br/>js, css, shared, socket.io client<br/>_headers (CSP)"]
+  end
+
+  subgraph Render["Render · web service 'brawl-online-mb' (free)"]
+    N["node server/index.js<br/>PORT from Render<br/>NODE_ENV=production"]
+    HC["Health check<br/>GET /healthz"]
+  end
+
+  GH[("GitHub repo<br/>main branch")]
+
+  PC & PH -- "HTTPS (page)" --> D
+  PC & PH <-- "WSS (game)" --> N
+  GH -- "push → npm run build:static" --> D
+  GH -- "push → npm ci --omit=dev, npm start" --> N
+  HC -.-> N
+```
+
+| Artifact | Built by | Runs on | Config file |
+|---|---|---|---|
+| Static client `dist/` | `npm run build:static` (`scripts/build-static.js`) | Netlify | `netlify.toml` |
+| Game server | `npm ci --omit=dev` | Render (Node) | `render.yaml` |
+| Container image | `docker build` | Any Docker host | `Dockerfile`, `.dockerignore` |
+
+## 2. Prerequisites
+
+- Node.js 20 or newer (`engines.node >=20`), npm
+- For containers: Docker
+- For hosting: GitHub, Render and/or Netlify accounts
+
+## 3. Run locally
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:3000. For automatic restarts while editing:
+
+```bash
+npm run dev
+```
+
+To play from a phone on the same Wi-Fi, open `http://<your-computer-ip>:3000`.
+
+## 4. Environment variables
+
+### Game server
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `3000` | HTTP port (hosts like Render set this automatically) |
+| `PORT` | `3000` | HTTP port (Render sets this) |
 | `HOST` | `0.0.0.0` | Bind address |
-| `NODE_ENV` | `development` | `production` enables static file caching |
+| `NODE_ENV` | `development` | `production` turns on 1 h static file caching |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
-| `MAX_ROOMS` | `200` | Room cap |
-| `MAX_CONNECTIONS` | `1000` | Socket connection cap |
-| `CORS_ORIGIN` | unset | Comma-separated origins allowed when the client is served from a different domain (e.g. Netlify) |
+| `MAX_ROOMS` | `200` | Room cap; new rooms are refused above it |
+| `MAX_CONNECTIONS` | `1000` | Socket cap; new connections get "Server full" |
+| `CORS_ORIGIN` | unset | Comma-separated origins allowed to open sockets from another domain (the Netlify URLs) |
 
-## 2. Deploy to Render (recommended, free)
+Copy `.env.example` as a reference. The server reads only real environment variables; it does not load `.env` files by itself.
 
-1. Push the project to a GitHub repository.
-2. Sign in to [render.com](https://render.com) with GitHub.
-3. **New → Blueprint**, pick the repository. Render reads `render.yaml` and creates the `maze-brawl` web service.
-   - Or **New → Web Service** manually: Runtime *Node*, Build `npm ci --omit=dev`, Start `npm start`, Health check path `/healthz`, Instance type *Free*.
-4. Wait for the first deploy (2–4 minutes). Your URL looks like `https://maze-brawl-xxxx.onrender.com`.
-5. Every push to `main` redeploys automatically.
+### Static build
 
-> **Free tier note:** the service sleeps after 15 minutes without traffic, and the first visit after that takes about 30–60 seconds to wake it. Open the URL a minute before a demo.
+| Variable | Required | Purpose |
+|---|---|---|
+| `GAME_SERVER_URL` | Yes | Full `http(s)://` URL of the game server, no trailing path. The build stops with an error if it is missing or malformed. |
 
-## 3. Deploy with Docker (any cloud / VPS)
+## 5. Deploy the game server to Render
+
+`render.yaml` (Blueprint) defines:
+
+| Setting | Value |
+|---|---|
+| Service | `brawl-online-mb`, type `web`, runtime `node`, plan `free` |
+| Build | `npm ci --omit=dev` |
+| Start | `npm start` |
+| Health check | `/healthz` |
+| Env | `NODE_ENV=production`, `LOG_LEVEL=info`, `CORS_ORIGIN=https://stellular-kashata-29a5cb.netlify.app,https://brawl-online-mb.netlify.app` |
+
+Steps:
+1. Push the repository to GitHub.
+2. On render.com: **New → Blueprint**, pick the repository. Render creates the service from `render.yaml`.
+3. Wait for the first deploy (2–4 minutes). The URL is `https://brawl-online-mb.onrender.com`.
+4. Every push to the default branch redeploys.
+5. If your Netlify URL is different, update `CORS_ORIGIN` in `render.yaml` or in the Render dashboard.
+
+> **Free tier:** the service sleeps after 15 minutes without traffic. The first visit after that takes 30–60 s while it wakes. Open the URL a minute before a demo.
+
+## 6. Deploy the client to Netlify
+
+`netlify.toml` already contains everything Netlify needs:
+
+```toml
+[build]
+  command = "npm run build:static"
+  publish = "dist"
+[build.environment]
+  NODE_VERSION = "20"
+  GAME_SERVER_URL = "https://brawl-online-mb.onrender.com"
+```
+
+Steps:
+1. On Netlify: **Add new site → Import an existing project**, choose the repository. No dashboard settings are needed.
+2. To point at a different server, set `GAME_SERVER_URL` in **Site configuration → Environment variables** and redeploy.
+3. Add the Netlify URL to the server's `CORS_ORIGIN`.
+
+From a terminal instead:
+
+```bash
+GAME_SERVER_URL=https://brawl-online-mb.onrender.com npm run build:static
+```
+
+```bash
+npx netlify-cli deploy --prod --dir dist
+```
+
+What `build-static.js` does:
+
+```mermaid
+flowchart LR
+  A["check GAME_SERVER_URL"] -->|invalid| X(["exit 1"])
+  A -->|ok| B["delete dist/"]
+  B --> C["copy public/ → dist/"]
+  C --> D["copy shared/ → dist/shared/"]
+  D --> E["copy socket.io.min.js → dist/socket.io/socket.io.js"]
+  E --> F["write server URL into meta game-server"]
+  F --> G["write _headers: security headers,<br/>CSP connect-src = server http + ws URLs"]
+```
+
+## 7. Deploy with Docker
 
 ```bash
 docker build -t maze-brawl .
-docker run -d -p 3000:3000 -e NODE_ENV=production --name maze-brawl maze-brawl
+```
+
+```bash
+docker run -d -p 3000:3000 --name maze-brawl maze-brawl
+```
+
+```bash
 curl http://localhost:3000/healthz
 ```
 
-The image runs as the non-root `node` user and includes a `HEALTHCHECK`.
+The image is `node:22-alpine`, installs production dependencies only, runs as the non-root `node` user, sets `NODE_ENV=production`, and has a `HEALTHCHECK` every 30 s against `/healthz`. Pass other variables with `-e`, for example `-e MAX_ROOMS=50`.
 
-## 4. Netlify (static client) + Render (game server)
-
-Netlify only serves static files, so it hosts the **client** while the game server stays on Render.
-
-1. Deploy the server to Render (§2). Note its URL, e.g. `https://maze-brawl-xxxx.onrender.com`.
-2. On Netlify, import the repository. `netlify.toml` already sets the build (`npm run build:static`) and the publish folder (`dist`).
-3. `netlify.toml` sets `GAME_SERVER_URL` to the Render URL. If yours differs, override it in Netlify → *Site configuration → Environment variables* and redeploy.
-   Or from a terminal: `GAME_SERVER_URL=https://… npm run build:static && npx netlify-cli deploy --prod --dir dist`.
-4. On Render, set `CORS_ORIGIN` to the Netlify URL (e.g. `https://maze-brawl.netlify.app`).
-
-`scripts/build-static.js` copies `public/` and `shared/` into `dist/`, bundles the Socket.IO client, writes the server URL into a `<meta name="game-server">` tag, and emits a `_headers` file whose Content-Security-Policy only allows connections to that server. The build fails if `GAME_SERVER_URL` is missing.
-
-## 5. Other hosts
+## 8. Other hosts
 
 | Host | Notes |
 |---|---|
-| Railway | New project → Deploy from GitHub; start command `npm start` |
+| Railway | Deploy from GitHub; start command `npm start` |
 | Fly.io | `fly launch` detects the Dockerfile |
-| VPS (Ubuntu) | Install Node 20+, `npm ci --omit=dev`, run with `pm2 start server/index.js --name maze-brawl`, put Nginx in front with WebSocket upgrade headers |
+| VPS (Ubuntu) | Node 20+, `npm ci --omit=dev`, run under `pm2` or systemd, put Nginx in front with WebSocket upgrade headers (`Upgrade`, `Connection`) |
+| Static-only hosts (GitHub Pages, Vercel static, Netlify alone) | Cannot run the game server; use the split setup in §5–6 |
 
-Static-only hosts (GitHub Pages, Netlify, Vercel static) **cannot** run the game server on their own; use the split setup in §4.
+## 9. Operations
 
-## 6. Continuous integration
+### 9.1 Health
 
-`.github/workflows/ci.yml` runs on every push and pull request:
-1. `npm ci`
-2. `npm test` on Node 20 and 22
-3. Boots the server and checks `/healthz`
+```bash
+curl -s https://brawl-online-mb.onrender.com/healthz
+```
 
-## 7. Monitoring
+```json
+{ "status": "ok", "uptimeSec": 3605, "rooms": 3, "players": 7, "bots": 5 }
+```
 
-- **Health:** `GET /healthz` (Render uses it to restart unhealthy instances).
-- **Logs:** one JSON object per line, e.g.
-  `{"time":"…","level":"info","msg":"room.created","code":"2n9ms","mode":"dm",…}`
-- **Events logged:** `server.started`, `server.stopping`, `room.created`, `room.closed`, `room.tick_failed`, `socket.handler_failed`.
+Render restarts the instance if the health check fails.
 
-## 8. Release checklist
+### 9.2 Logs
+One JSON line per event, e.g.
 
-- [ ] `npm test` green
-- [ ] CI green on `main`
-- [ ] `CHANGELOG.md` updated and version bumped in `package.json`
-- [ ] Tag the release: `git tag v1.0.0 && git push --tags`
-- [ ] After deploy: open the URL on a PC and a phone, create a private match, join with the code
+```json
+{"time":"2026-12-10T18:00:00.000Z","level":"info","msg":"room.created","code":"2n9ms","mode":"dm","map":"field","visibility":"public","bots":true,"practice":false}
+```
+
+The full list of log events is in [09 Data dictionary §7](09-data-dictionary.md#7-log-events). Set `LOG_LEVEL=debug` to also log socket connects and disconnects.
+
+### 9.3 Shutdown
+On `SIGTERM` or `SIGINT` the server logs `server.stopping`, stops the game loop and lobby timer, closes all sockets and the HTTP server, and exits. It force-exits after 5 s. All running matches end (state is in memory).
+
+### 9.4 Capacity tuning
+
+| Symptom | Action |
+|---|---|
+| "The server is at capacity" | Raise `MAX_ROOMS` or move to a bigger instance |
+| `connect_error: Server full` | Raise `MAX_CONNECTIONS` |
+| High CPU | Each room costs roughly the same per tick; lower `MAX_ROOMS` to protect running matches |
+
+## 10. Continuous integration
+
+There is **no CI workflow in the repository yet** (earlier docs mentioned `.github/workflows/ci.yml`, but the file was never added). Render and Netlify build on every push, but nothing runs the tests automatically. Adding a workflow that runs `npm ci && npm test` on Node 20 and 22 is tracked as K3 in [08](08-maintenance.md).
+
+## 11. Release checklist
+
+- [ ] `npm test` green locally
+- [ ] `CHANGELOG.md` updated; version bumped in `package.json`
+- [ ] Tag the release (`git tag vX.Y.Z` and push tags)
+- [ ] Render deploy finished; `/healthz` returns `ok`
+- [ ] Netlify deploy finished; page shows "Online"
+- [ ] Smoke test: open on a PC and a phone, create a private match, join with the code

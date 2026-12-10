@@ -42,6 +42,20 @@ test('inputs move the player at exactly PLAYER_SPEED', () => {
   assert.equal(p.lastSeq, 1);
 });
 
+test('flooding inputs does not make a player faster than PLAYER_SPEED', () => {
+  const { room, advance } = makeRoom();
+  const p = room.addHuman('a', profile('A'));
+  Object.assign(p, { x: 100, y: 984 }); // open bottom row
+  let seq = 0;
+  // 40 inputs/s (the socket rate limit) for 2 s, against a 30 Hz tick.
+  for (let ms = 1; ms <= 2000; ms++) {
+    advance(1);
+    if (ms % 25 === 0) room.queueInput('a', { seq: ++seq, mx: 1, my: 0, aim: 0, aimDist: 300, fire: false, swap: false });
+    if (ms % 33 === 0) room.tick(DT);
+  }
+  assert.ok(p.x - 100 <= PLAYER_SPEED * 2 * 1.05, `moved ${Math.round(p.x - 100)} px in 2 s`);
+});
+
 test('duplicate or out-of-order inputs are ignored', () => {
   const { room } = makeRoom();
   room.addHuman('a', profile('A'));

@@ -77,7 +77,7 @@ export class Room {
       x: 0, y: 0, angle: 0, aimDist: 300, hp: MAX_HP, alive: false,
       weapon: 'pistol', special: null, ammo: 0, cooldownUntil: 0, respawnAt: 0,
       kills: 0, deaths: 0, lastKiller: null, fire: false,
-      inputs: [], lastSeq: 0, brain: isBot ? new BotBrain(this.rng) : null,
+      inputs: [], lastSeq: 0, inputBudget: MAX_INPUTS_PER_TICK, brain: isBot ? new BotBrain(this.rng) : null,
     };
     this.players.set(id, p);
     this.spawn(p);
@@ -161,7 +161,13 @@ export class Room {
           p.brain.preferWeapon(p);
         } else p.fire = false;
       } else {
-        for (let n = 0; n < MAX_INPUTS_PER_TICK && p.inputs.length; n++) this.applyInput(p, p.inputs.shift(), playing);
+        // Each input is INPUT_DT of movement, so refill the budget at real time: sending more
+        // inputs than INPUT_RATE cannot buy extra speed. The cap lets late packets catch up.
+        p.inputBudget = Math.min(MAX_INPUTS_PER_TICK, p.inputBudget + dt / INPUT_DT);
+        while (p.inputBudget >= 1 && p.inputs.length) {
+          this.applyInput(p, p.inputs.shift(), playing);
+          p.inputBudget -= 1;
+        }
       }
       if (p.fire && p.alive && playing) this.tryFire(p, t);
     }

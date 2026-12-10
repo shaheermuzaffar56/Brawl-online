@@ -50,9 +50,6 @@
         <span class="rail-symbol">+</span><span>Create</span>
       </button>
     </nav>
-    <button class="rail-item rail-settings" type="button" data-jump="fighter" aria-label="Settings">
-      <span class="rail-symbol">••</span><span>Settings</span>
-    </button>
   </aside>
 
   <main class="lobby-main">
@@ -93,6 +90,14 @@
           <p class="err" id="err" role="alert"></p>
         </section>
 
+        <section class="glass-card matches-panel" id="matches" aria-labelledby="hMatches">
+          <div class="panel-heading">
+            <div><span class="card-kicker">Live now</span><h3 id="hMatches">Public matches</h3></div>
+            <span class="pulse-label">Auto refresh</span>
+          </div>
+          <div id="list" class="list"><div class="empty">Looking for matches…</div></div>
+        </section>
+
         <section class="glass-card create-panel" id="create" aria-labelledby="hCreate">
           <div class="panel-heading">
             <div><span class="card-kicker">Private lobby</span><h3 id="hCreate">Create a match</h3></div>
@@ -108,13 +113,6 @@
           </div>
         </section>
 
-        <section class="glass-card matches-panel" id="matches" aria-labelledby="hMatches">
-          <div class="panel-heading">
-            <div><span class="card-kicker">Live now</span><h3 id="hMatches">Public matches</h3></div>
-            <span class="pulse-label">Auto refresh</span>
-          </div>
-          <div id="list" class="list"><div class="empty">Looking for matches…</div></div>
-        </section>
       </div>
 
       <aside class="fighter-card" id="fighter" aria-labelledby="hFighter">
