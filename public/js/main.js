@@ -38,7 +38,7 @@ let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
 // v1.1 game feel
 const fx = new Effects();
-let aliveBefore = new Map(), lastCamera = { x: 0, y: 0 };
+let aliveBefore = new Map(), sparked = new Set(), lastCamera = { x: 0, y: 0 };
 
 function drawLobbyBattle(now) {
   const t = now / 1000;
@@ -163,7 +163,7 @@ function enterMatch(info) {
   mapImage = renderMapImage(map);
   snapshots = []; pending = []; particles = []; seenProjectiles = new Set(); hitFlash = new Map();
   pred = null; corr = { x: 0, y: 0 }; meWasAlive = false; showBoard = false; swapQueued = false;
-  fx.reset(); aliveBefore = new Map();
+  fx.reset(); aliveBefore = new Map(); sparked = new Set();
   input.reset();
   input.active = true;
   clearFeed();
@@ -262,6 +262,15 @@ function deathBurst(x, y, color) {
   particles.push({ x, y, vx: 0, vy: 0, life: 0.35, max: 0.35, r: 42, ring: true });
 }
 
+/** A bullet stops at a wall: a few short sparks bounce back. */
+function impactSparks(x, y, vx, vy) {
+  const back = Math.atan2(-vy, -vx);
+  for (let i = 0; i < 5; i++) {
+    const a = back + (Math.random() - 0.5) * 2, s = 60 + Math.random() * 120;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.14, max: 0.14, r: 2 + Math.random() * 1.5, col: '#ffe27a' });
+  }
+}
+
 function handleEvent(e) {
   if (!match || !e) return;
   switch (e.type) {
@@ -356,7 +365,10 @@ function frame(now) {
   const projectiles = [];
   for (const p of d.pr) {
     const x = p.x + p.vx * snapAge, y = p.y + p.vy * snapAge;
-    if (p.k !== 'g' && isSolidPoint(map, x, y)) continue;
+    if (p.k !== 'g' && isSolidPoint(map, x, y)) {
+      if (p.k === 'b' && !sparked.has(p.i)) { sparked.add(p.i); impactSparks(x, y, p.vx, p.vy); }
+      continue;
+    }
     if (!seenProjectiles.has(p.i)) {
       seenProjectiles.add(p.i);
       particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.06, max: 0.06, r: p.k === 'r' ? 12 : 7, col: '#ffe27a' });
@@ -364,6 +376,7 @@ function frame(now) {
     projectiles.push({ ...p, x, y });
   }
   if (seenProjectiles.size > 2000) seenProjectiles = new Set(d.pr.map((p) => p.i));
+  if (sparked.size > 500) sparked = new Set();
 
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt; }
   particles = particles.filter((p) => p.life > 0);
