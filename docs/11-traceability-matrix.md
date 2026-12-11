@@ -16,6 +16,7 @@ Status: ✔ verified · ◐ partly verified / open issue · ○ not yet verified
 | FR-L6 | Practice vs bots | §4.1 | `match:practice`, `RoomManager.createRoom({practice})` | T-35, T-37, I-02 | ✔ |
 | FR-L7 | Connection status | §5.3 | `main.js` connect/disconnect handlers, `ui.setNetStatus` | M-02 | ○ |
 | FR-L8 | Mode description, fighter preview | UI §3.2 | `ui.initLobby` (`modeDescriptions`, `drawPreview`) | — (visual) | ○ |
+| FR-L9 | How to play dialog | Research §3, UI §3.7 | `ui.initHowTo`, `#howto` in `index.html` | Browser check (05 §4, v1.1) | ◐ |
 | FR-G1 | Movement, aim, no diagonal boost | §6, §8.2 | `physics.moveEntity`, `Room.applyInput`, `input.sample` | T-04 – T-06, T-17, T-42 | ✔ |
 | FR-G2 | Infinite pistol | §4.3 | `WEAPONS.pistol`, `Room.tryFire` | T-19 | ✔ |
 | FR-G3 | Weapon pickups, one mag, 15 s refill | §5.2 | `Room.checkPickups`, `maps.PICKUP_TILES` | T-23 | ✔ |
@@ -29,6 +30,7 @@ Status: ✔ verified · ◐ partly verified / open issue · ○ not yet verified
 | FR-G11 | Two mirrored, fully connected maps | §11, UI §4 | `maps.buildMap`, `HALF_MAPS` | T-01 – T-03 | ✔ |
 | FR-G12 | Bots | §7, D8 | `BotBrain`, `Room.balanceBots`, `physics.findPath`, `hasLineOfSight` | T-07, T-29, T-31 | ✔ |
 | FR-G13 | HUD | UI §3.4 – §3.6 | `ui.updateHud`, `addFeed`, `flashHitmarker` | I-01 | ◐ |
+| FR-G16 | Game-feel effects | Research §6, UI §3.8 | `public/js/effects.js`, `main.js` (`handleEvent`, `deathBurst`, `impactSparks`, `countStreak`), `Room.damage` (hit payload) | T-43 – T-49 | ✔ |
 | FR-G14 | Max 10 players | §3 | `MAX_PLAYERS`, `Room.isFull`, `addHuman` | T-30 | ✔ |
 | FR-G15 | Grenade throw distance 60–330 px | §4.3 | `Room.tryFire` (grenade branch), `parseInput` (`aimDist`) | T-26 | ✔ |
 | FR-P1 | PC controls | UI §3.4 | `input.js` | I-01 | ✔ |
@@ -52,7 +54,7 @@ Status: ✔ verified · ◐ partly verified / open issue · ○ not yet verified
 | NFR-6 | Health, cleanup, room isolation | §4.5 | `RoomManager.leave`, `tickAll` try/catch | T-34, I-03 | ✔ |
 | NFR-7 | Node 20+ / Docker | Deploy §7 | `Dockerfile`, `package.json` engines | Docker build | ✔ |
 | NFR-8 | Usable at 360 px, 44 px targets | UI §3.3, §5 | `style.css` breakpoints | Manual | ◐ |
-| NFR-9 | Shared rules; testable domain | D5, D9 | `shared/`, injected `rng`/`now` | 42 tests | ✔ |
+| NFR-9 | Shared rules; testable domain | D5, D9 | `shared/`, injected `rng`/`now` | 49 tests | ✔ |
 | NFR-10 | Structured logs | Data dict. §7 | `logger.js` | I-03 | ✔ |
 | NFR-11 | Security headers | §10 | `index.js` middleware, `_headers` | Code review | ◐ (K7) |
 | NFR-12 | Capacity limits | §3 | `config.js`, `RoomManager.createRoom` | T-30, T-39 | ✔ |
@@ -61,7 +63,7 @@ Status: ✔ verified · ◐ partly verified / open issue · ○ not yet verified
 
 | | Total | ✔ | ◐ | ○ |
 |---|---|---|---|---|
-| Functional | 31 | 24 | 2 | 5 |
+| Functional | 33 | 25 | 3 | 5 |
 | Non-functional | 12 | 8 | 4 | 0 |
 
 Every **Must** requirement has at least one test or integration run. The open items are covered by known issues K6, K7 and manual tests M-01, M-02 in [08](08-maintenance.md) and [05](05-testing.md).

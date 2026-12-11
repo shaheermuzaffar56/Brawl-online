@@ -163,6 +163,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould.
 | FR-L6 | The player can start a practice match against 5 bots that no one else can join or see. | S |
 | FR-L7 | The lobby shows connection status and the number of connected clients. | S |
 | FR-L8 | The lobby shows a short description of the selected mode and an animated preview of the fighter. | C |
+| FR-L9 | A "How to play" dialog explains the goal, modes, controls, weapons and rules. It opens automatically on the first visit and from a lobby button afterwards; weapon stats are read from `shared/constants.js`. (v1.1) | S |
 
 ### 4.2 Gameplay (FR-G)
 
@@ -181,6 +182,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould.
 | FR-G11 | Two maps: Fields and Streets, 32 × 22 tiles, mirrored left/right so neither side has an advantage, with every open tile reachable. | M |
 | FR-G12 | Bots move, seek pickups, path around walls and fight using the same rules as humans. Bots fill a room up to 4 players (6 in practice) and leave as humans join. | S |
 | FR-G13 | The HUD shows health, weapon, ammo, timer, score, a kill feed, a hit marker, ping, a death/respawn notice and a scoreboard. | M |
+| FR-G16 | Game-feel feedback (v1.1): floating damage numbers for damage you deal (hits on one target within 90 ms merge into one number), screen shake from nearby explosions and damage taken, a red vignette after damage and below 30 HP, a burst in the victim's colour on elimination, a ring where a fighter respawns, sparks where bullets hit walls, and a banner for 2+ eliminations within 4 s. With reduced motion turned on, there is no shake and nothing slides. Based on [00 Research §6](00-research.md). | S |
 | FR-G14 | Up to 10 players per match (humans + bots). | M |
 | FR-G15 | Thrown grenades land at the aim distance, clamped to 60–330 px. | S |
 
@@ -214,7 +216,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould.
 | NFR-6 | Availability | `/healthz` lets the host restart a failed instance. A room is freed as soon as its last human leaves. A crash in one room's tick does not stop other rooms. | T-34, I-03 |
 | NFR-7 | Portability | Runs on any Node.js 20+ host or as a Docker container. | Docker build |
 | NFR-8 | Usability | Usable at 360 px wide; touch targets at least 40 px; controls explained on screen. | Manual test |
-| NFR-9 | Maintainability | Shared rules live in one place (`shared/`). `Room` has no socket code, so it is unit-testable with a fake clock and seeded randomness. | 42 tests |
+| NFR-9 | Maintainability | Shared rules live in one place (`shared/`). `Room` has no socket code, so it is unit-testable with a fake clock and seeded randomness. | 49 tests |
 | NFR-10 | Observability | Structured JSON logs for server start/stop, room lifecycle and errors. | I-03 |
 | NFR-11 | Security | Responses carry a Content-Security-Policy, `nosniff`, `X-Frame-Options: SAMEORIGIN` and `no-referrer`; `x-powered-by` is off. | Code review |
 | NFR-12 | Capacity | Default limits: 200 rooms, 1000 connections, 10 players per room. | T-30, T-39 |
