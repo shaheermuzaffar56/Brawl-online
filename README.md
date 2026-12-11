@@ -19,6 +19,8 @@ A cross-platform, real-time multiplayer top-down shooter that runs in the browse
 | Netcode | 30 Hz server simulation, 15 Hz snapshots, client-side prediction with reconciliation, interpolation of other players |
 | Ops | `/healthz` endpoint, structured JSON logs, rate limiting, input validation, graceful shutdown, Docker image, Netlify + Render split hosting |
 
+**Play it live:** https://brawl-online-production.up.railway.app · **Design:** [Figma file](https://www.figma.com/design/rNOGMwFdWB4gnKieJfXOdb) · **Report:** [Assignment 3 project report (PDF)](docs/Project-Report.pdf)
+
 ## Quick start
 
 ```bash
