@@ -186,6 +186,8 @@ export function drawFrame(ctx, view, scene) {
     }
   }
 
+  if (scene.worldFx) scene.worldFx(ctx); // damage numbers, respawn rings (effects.js)
+
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (touch) {
     for (const [key, s] of Object.entries(sticks)) {
