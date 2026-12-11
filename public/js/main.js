@@ -38,7 +38,7 @@ let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
 // v1.1 game feel
 const fx = new Effects();
-let lastCamera = { x: 0, y: 0 };
+let aliveBefore = new Map(), lastCamera = { x: 0, y: 0 };
 
 function drawLobbyBattle(now) {
   const t = now / 1000;
@@ -163,7 +163,7 @@ function enterMatch(info) {
   mapImage = renderMapImage(map);
   snapshots = []; pending = []; particles = []; seenProjectiles = new Set(); hitFlash = new Map();
   pred = null; corr = { x: 0, y: 0 }; meWasAlive = false; showBoard = false; swapQueued = false;
-  fx.reset();
+  fx.reset(); aliveBefore = new Map();
   input.reset();
   input.active = true;
   clearFeed();
@@ -253,6 +253,15 @@ function burst(x, y, r) {
   particles.push({ x, y, vx: 0, vy: 0, life: 0.3, max: 0.3, r, ring: true });
 }
 
+/** A fighter is eliminated: pieces in their suit colour fly out. */
+function deathBurst(x, y, color) {
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3, s = 80 + Math.random() * 180;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.55, max: 0.55, r: 4 + Math.random() * 5, col: i % 3 ? color : '#1d1f1c' });
+  }
+  particles.push({ x, y, vx: 0, vy: 0, life: 0.35, max: 0.35, r: 42, ring: true });
+}
+
 function handleEvent(e) {
   if (!match || !e) return;
   switch (e.type) {
@@ -277,6 +286,8 @@ function handleEvent(e) {
     }
     case 'kill': {
       addFeed(e.self ? `${e.victimName} blew themselves up` : `${e.killerName} ▸ ${e.victimName}`);
+      const victim = latest()?.pl.find((p) => p.i === e.victimId);
+      if (victim) deathBurst(victim.x, victim.y, victim.c);
       if (e.victimId === meId) fx.addTrauma(0.6);
       if (e.killerId === meId && !e.self) toast(`You eliminated ${e.victimName}`);
       break;
@@ -328,6 +339,11 @@ function frame(now) {
       if (pred && meSnap.al) { p.x = pred.x + corr.x; p.y = pred.y + corr.y; }
       p.a = input.aim;
     }
+  }
+  // Respawn rings: a fighter who was dead in the last frame is alive now
+  for (const p of players) {
+    if (aliveBefore.get(p.i) === false && p.al) fx.spawnRing(p.x, p.y, p.c);
+    aliveBefore.set(p.i, !!p.al);
   }
   fx.update(dt);
 
