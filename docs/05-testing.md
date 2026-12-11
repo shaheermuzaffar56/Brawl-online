@@ -87,7 +87,17 @@ flowchart BT
 | T-41 | room | TDM teams stay balanced as humans replace bots (regression for BUG-01) | FR-G9 | Pass |
 | T-42 | room | Flooding inputs at 40/s for 2 s does not move a player faster than `PLAYER_SPEED` (regression for K1) | FR-G1, NFR-1 | Pass |
 
-**Result (2026-12-10): 42 / 42 passing**, about 0.2 s.
+| T-43 | room | Hit events carry the damage dealt and the target position (used for damage numbers) | FR-G16 | Pass |
+| T-44 | room | Damage shown never exceeds the health the target had left | FR-G16 | Pass |
+| T-45 | effects | The canvas ease-out curve starts at 0, ends at 1 and never goes backwards | FR-G16 | Pass |
+| T-46 | effects | Shotgun pellets hitting one target within 90 ms show as one combined number | FR-G16 | Pass |
+| T-47 | effects | Hits further apart, or on different targets, get their own numbers | FR-G16 | Pass |
+| T-48 | effects | Screen shake is capped at 14 px, fades out and stops completely | FR-G16 | Pass |
+| T-49 | effects | Damage numbers and respawn rings are removed when their animation ends | FR-G16 | Pass |
+
+**Result (2026-12-11): 49 / 49 passing**, about 0.4 s. T-43 and T-44 were written first and seen failing before the server change (test-driven). T-45 to T-49 were checked by deliberately breaking `effects.js` (merge window set to 0, shake cap removed): T-46 and T-48 failed as expected, then passed again once the code was restored.
+
+**v1.1 browser checks (2026-12-11, Chromium via Playwright):** the How to play dialog opens on the first visit and closes with "Got it"; a practice match was played for about 12 s with movement, aiming and firing, with no console errors and no server errors; each new effect was drawn mid-animation and checked by eye (damage numbers including a merged shotgun total, respawn ring, low-health vignette).
 
 ### 4.1 Coverage
 

@@ -26,7 +26,7 @@ Because `shared/` is used by both client and server, a tuning change applies eve
 | Area | State |
 |---|---|
 | Size | ~2,900 lines of JavaScript/HTML across 20 files; 2 runtime dependencies (`express`, `socket.io`) |
-| Tests | 42 automated, 98.5% line coverage of tested files |
+| Tests | 49 automated (42 in v1.0, 7 added in v1.1), 98.5% line coverage of the v1.0 server files |
 | Untested | `server/index.js`, `socketHandlers.js`, all of `public/` |
 | Lint / format | No linter configured |
 
