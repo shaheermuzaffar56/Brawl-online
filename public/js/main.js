@@ -7,7 +7,7 @@ import { renderMapImage, drawFrame } from './renderer.js';
 import { Effects } from './effects.js';
 import {
   profile, initLobby, setNetStatus, setLobbyError, renderMatchList, showLobby, toast,
-  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud, showStreak,
+  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud, showStreak, initHowTo,
 } from './ui.js';
 
 /**
@@ -146,6 +146,8 @@ async function enter(event, payload) {
   if (!res.ok) { setLobbyError(res.error); toast(res.error); return; }
   enterMatch(res);
 }
+
+initHowTo();
 
 const lobby = initLobby({
   onProfile: () => { if (socket.connected) socket.emit('profile:set', profile, () => {}); },
