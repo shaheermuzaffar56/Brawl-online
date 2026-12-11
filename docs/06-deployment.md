@@ -2,6 +2,18 @@
 
 Maze Brawl is one Node.js process that can serve both the website and the WebSocket game server. In production the website is served from Netlify and the game server runs on Render.
 
+## Live deployment (v1.1)
+
+| | |
+|---|---|
+| URL | https://brawl-online-production.up.railway.app |
+| Host | Railway, one service built from the repository `Dockerfile`; the Node.js server serves both the game page and Socket.IO |
+| Plan | Free trial credit, no payment card attached |
+| Branch | `main` |
+| Deployed | 11 December 2026 |
+
+To redeploy on Railway: New project → paste the repository URL → wait for the Docker build → Settings → Networking → Generate Domain. No environment variables are needed because the client and server share one origin.
+
 ## 1. Deployment architecture
 
 ```mermaid
