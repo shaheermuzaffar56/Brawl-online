@@ -4,6 +4,7 @@ import { buildMap } from '/shared/maps.js';
 import { moveEntity, isSolidPoint } from '/shared/physics.js';
 import { Input } from './input.js';
 import { renderMapImage, drawFrame } from './renderer.js';
+import { Effects } from './effects.js';
 import {
   profile, initLobby, setNetStatus, setLobbyError, renderMatchList, showLobby, toast,
   addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud,
@@ -35,6 +36,9 @@ let pending = [], seq = 0, swapQueued = false, showBoard = false;
 let pred = null, corr = { x: 0, y: 0 }, meWasAlive = false;
 let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
+// v1.1 game feel
+const fx = new Effects();
+let lastCamera = { x: 0, y: 0 };
 
 function drawLobbyBattle(now) {
   const t = now / 1000;
@@ -159,6 +163,7 @@ function enterMatch(info) {
   mapImage = renderMapImage(map);
   snapshots = []; pending = []; particles = []; seenProjectiles = new Set(); hitFlash = new Map();
   pred = null; corr = { x: 0, y: 0 }; meWasAlive = false; showBoard = false; swapQueued = false;
+  fx.reset();
   input.reset();
   input.active = true;
   clearFeed();
@@ -251,15 +256,31 @@ function burst(x, y, r) {
 function handleEvent(e) {
   if (!match || !e) return;
   switch (e.type) {
-    case 'explosion': burst(e.x, e.y, e.r); break;
-    case 'hit':
-      hitFlash.set(e.targetId, performance.now());
-      if (e.attackerId === meId && e.targetId !== meId) flashHitmarker();
+    case 'explosion': {
+      burst(e.x, e.y, e.r);
+      const d = Math.hypot(e.x - lastCamera.x, e.y - lastCamera.y);
+      if (d < 520) fx.addTrauma(0.55 * (1 - d / 520));
       break;
-    case 'kill':
+    }
+    case 'hit': {
+      const now = performance.now();
+      hitFlash.set(e.targetId, now);
+      if (e.attackerId === meId && e.targetId !== meId) {
+        flashHitmarker();
+        if (e.dmg) fx.damageNumber(e.targetId, e.x, e.y, e.dmg, now);
+      }
+      if (e.targetId === meId && e.dmg) {
+        fx.hurtFlash(e.dmg);
+        fx.addTrauma(Math.min(0.35, e.dmg / 120));
+      }
+      break;
+    }
+    case 'kill': {
       addFeed(e.self ? `${e.victimName} blew themselves up` : `${e.killerName} ▸ ${e.victimName}`);
+      if (e.victimId === meId) fx.addTrauma(0.6);
       if (e.killerId === meId && !e.self) toast(`You eliminated ${e.victimName}`);
       break;
+    }
     case 'pickup': if (e.playerId === meId) toast('Picked up a weapon · Q / Swap to switch'); break;
     case 'join': if (e.id !== meId) addFeed(`${e.name} joined`); break;
     case 'leave': addFeed(`${e.name} left`); break;
@@ -308,7 +329,12 @@ function frame(now) {
       p.a = input.aim;
     }
   }
-  const camera = players.find((p) => p.i === meId) || { x: (MAP_W * TILE) / 2, y: (MAP_H * TILE) / 2 };
+  fx.update(dt);
+
+  const focus = players.find((p) => p.i === meId) || { x: (MAP_W * TILE) / 2, y: (MAP_H * TILE) / 2 };
+  lastCamera = { x: focus.x, y: focus.y };
+  const shake = fx.shakeOffset(now);
+  const camera = { x: focus.x + shake.x, y: focus.y + shake.y };
 
   const snapAge = (now - snapshots[snapshots.length - 1].recv) / 1000;
   const projectiles = [];
@@ -330,7 +356,9 @@ function frame(now) {
   drawFrame(ctx, view, {
     map, mapImage, camera, players, projectiles, pickups, particles, now,
     teams: match.mode === 'tdm', meId, sticks: input.sticks, touch: input.touch,
+    worldFx: (c) => fx.drawWorld(c),
   });
+  fx.drawScreen(ctx, view, meSnap ? meSnap.hp : 100, meSnap ? meSnap.al : false, now);
 
   if (now - hudAt > 100) {
     hudAt = now;
