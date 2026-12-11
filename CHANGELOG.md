@@ -2,7 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-11
+
+Game feel and onboarding. Team: M. Alrayyan Umar, M. Najam-ul-Hassan, Shaheer Muzaffar.
+
+### Added
+- Game research document (`docs/00-research.md`): genre history, rules, mechanics, game logic and animation research, with sources.
+- Game-feel effects (`public/js/effects.js`): floating damage numbers (merged per target), trauma-based screen shake, damage vignette and low-health pulse, death burst in the victim's colour, respawn ring, bullet impact sparks, kill-streak banner. All respect `prefers-reduced-motion`.
+- "How to play" dialog: opens on the first visit and from the lobby header; weapon stats come from `shared/constants.js`.
+- `hit` events now include `dmg`, `x` and `y` so clients can show damage numbers.
+- Tests T-43 to T-49 (49 in total).
+- Figma UI/UX design file: tokens, components, user flow, wireframes and high-fidelity screens.
+- Requirements FR-L9 and FR-G16; team roles in the project plan.
+
+## [Unreleased before 1.1.0]
 
 ### Added
 - New lobby design (from Figma): navigation rail, command card, fighter card with live preview, animated demo battle in the background.
