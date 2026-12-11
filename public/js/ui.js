@@ -195,3 +195,14 @@ export function updateHud({ snap, me, meId, match, showBoard, ping }) {
   for (const d of board.querySelectorAll('.dot')) d.style.background = d.dataset.c;
   $('#bhint').textContent = r.s === 'ended' ? `Next round in ${r.tl}s.` : match.practice ? 'Practice match against bots.' : `Share code ${match.code} so friends can join.`;
 }
+
+/* ------------------------------------------------- v1.1: streaks, guide */
+let streakTimer = 0;
+/** Kill-streak banner. A CSS transition (not keyframes) so rapid streaks retarget smoothly. */
+export function showStreak(text) {
+  const el = $('#streak');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(streakTimer);
+  streakTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}

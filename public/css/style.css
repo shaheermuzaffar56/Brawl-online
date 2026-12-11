@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#0b100d;--panel:rgba(17,25,20,.88);--panel-strong:rgba(11,16,13,.94);--line:rgba(213,239,183,.16);--ink:#f2f7ec;--mute:#9dac9d;--lime:#c6f432;--lime-deep:#8db51b;--orange:#ff7b3a;--red:#ff5a4e;--blue:#4ea3ff}
+:root{color-scheme:dark;--bg:#0b100d;--panel:rgba(17,25,20,.88);--panel-strong:rgba(11,16,13,.94);--line:rgba(213,239,183,.16);--ink:#f2f7ec;--mute:#9dac9d;--lime:#c6f432;--lime-deep:#8db51b;--orange:#ff7b3a;--red:#ff5a4e;--blue:#4ea3ff;--ease-out:cubic-bezier(0.23,1,0.32,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -126,4 +126,12 @@ body.touch .controls-card{display:none} /* keyboard keys mean nothing on a phone
   .lobby-main{padding-top:10px}.lobby-header{margin-bottom:10px}.wordmark-kicker,.command-card .card-kicker,.command-copy,.section-label{display:none}
   h1{font-size:26px}.command-card{padding:16px 18px}.command-card h2{font-size:22px;margin:0 0 10px}
   .mode-select button{min-height:46px;padding-block:8px}.mode-desc{margin:6px 0 10px}.quick-play{min-height:52px}
+}
+
+/* v1.1: kill-streak banner. Transition (not keyframes) so a quick second streak retargets. */
+#streak{position:absolute;left:50%;top:21%;transform:translate(-50%,-6px) scale(.96);opacity:0;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);font:400 clamp(26px,4vw,38px) 'Russo One',sans-serif;color:var(--lime);text-shadow:0 3px 0 #000,0 0 22px rgba(198,244,50,.35);text-transform:uppercase;pointer-events:none;white-space:nowrap}
+#streak.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+@media (prefers-reduced-motion:reduce){
+  #streak,#streak.show{transform:translate(-50%,0)}
 }

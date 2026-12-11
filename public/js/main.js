@@ -7,7 +7,7 @@ import { renderMapImage, drawFrame } from './renderer.js';
 import { Effects } from './effects.js';
 import {
   profile, initLobby, setNetStatus, setLobbyError, renderMatchList, showLobby, toast,
-  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud,
+  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud, showStreak,
 } from './ui.js';
 
 /**
@@ -38,7 +38,9 @@ let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
 // v1.1 game feel
 const fx = new Effects();
-let aliveBefore = new Map(), sparked = new Set(), lastCamera = { x: 0, y: 0 };
+let aliveBefore = new Map(), sparked = new Set(), streak = { count: 0, at: 0 }, lastCamera = { x: 0, y: 0 };
+const STREAK_WINDOW_MS = 4000;
+const STREAK_NAMES = { 2: 'Double kill', 3: 'Triple kill' };
 
 function drawLobbyBattle(now) {
   const t = now / 1000;
@@ -163,7 +165,7 @@ function enterMatch(info) {
   mapImage = renderMapImage(map);
   snapshots = []; pending = []; particles = []; seenProjectiles = new Set(); hitFlash = new Map();
   pred = null; corr = { x: 0, y: 0 }; meWasAlive = false; showBoard = false; swapQueued = false;
-  fx.reset(); aliveBefore = new Map(); sparked = new Set();
+  fx.reset(); aliveBefore = new Map(); sparked = new Set(); streak = { count: 0, at: 0 };
   input.reset();
   input.active = true;
   clearFeed();
@@ -271,6 +273,12 @@ function impactSparks(x, y, vx, vy) {
   }
 }
 
+function countStreak(now) {
+  streak.count = now - streak.at < STREAK_WINDOW_MS ? streak.count + 1 : 1;
+  streak.at = now;
+  if (streak.count >= 2) showStreak(STREAK_NAMES[streak.count] || 'Rampage');
+}
+
 function handleEvent(e) {
   if (!match || !e) return;
   switch (e.type) {
@@ -298,7 +306,10 @@ function handleEvent(e) {
       const victim = latest()?.pl.find((p) => p.i === e.victimId);
       if (victim) deathBurst(victim.x, victim.y, victim.c);
       if (e.victimId === meId) fx.addTrauma(0.6);
-      if (e.killerId === meId && !e.self) toast(`You eliminated ${e.victimName}`);
+      if (e.killerId === meId && !e.self) {
+        toast(`You eliminated ${e.victimName}`);
+        countStreak(performance.now());
+      }
       break;
     }
     case 'pickup': if (e.playerId === meId) toast('Picked up a weapon · Q / Swap to switch'); break;
