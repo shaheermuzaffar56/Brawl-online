@@ -4,10 +4,10 @@
 |---|---|
 | Project | Maze Brawl (repository: `Brawl-online`) |
 | Type | Cross-platform, real-time multiplayer top-down shooter for the browser |
-| Author | M. Najam-ul-Hassan |
-| Version | 1.0.0 (plus unreleased deployment work, see [CHANGELOG](../CHANGELOG.md)) |
+| Team | M. Alrayyan Umar · M. Najam-ul-Hassan · Shaheer Muzaffar |
+| Version | 1.1.0 (see [CHANGELOG](../CHANGELOG.md)) |
 | Status | Released; deployed as a Netlify client + Render game server |
-| Last updated | 2026-12-10 |
+| Last updated | 2026-12-11 |
 
 ---
 
@@ -27,7 +27,7 @@ Most casual browser shooters either run only on desktop, or let each browser dec
 | G2 | Cheat resistance | All rules run on the server; clients send inputs only (NFR-1, tests T-13, T-14, T-18) |
 | G3 | Responsive feel on normal home internet | Own movement is predicted locally; others are smoothed (NFR-5) |
 | G4 | Always someone to play against | Bots fill empty slots and power practice mode (FR-G12) |
-| G5 | Engineered like a production service | Requirements, design, 42 automated tests, health checks, structured logs, repeatable deployment |
+| G5 | Engineered like a production service | Requirements, design, 49 automated tests, health checks, structured logs, repeatable deployment |
 
 ## 4. Stakeholders and users
 
@@ -82,6 +82,7 @@ flowchart LR
   I3 --> I4["4 · Verification<br/>42 tests + browser runs"]
   I4 --> I5["5 · Release<br/>Docker, Render"]
   I5 --> I6["6 · Lobby redesign<br/>+ Netlify split"]
+  I6 --> I7["7 · Game feel<br/>+ onboarding (v1.1)"]
   I4 -. "defect BUG-01" .-> I2
 ```
 
@@ -94,6 +95,7 @@ flowchart LR
 | 4. Verification | Unit, component and multi-browser tests | `tests/`, [05 Testing](05-testing.md) |
 | 5. Release | Docker image, Render blueprint, docs | `Dockerfile`, `render.yaml` (v1.0.0) |
 | 6. Post-release | New lobby UI; static client on Netlify | `scripts/build-static.js`, `netlify.toml` |
+| 7. Game feel and onboarding | Research the genre; add hit, death and respawn feedback and an in-game rules guide; full Figma UI/UX file | [00 Research](00-research.md), `public/js/effects.js`, How to play dialog, [Figma file](https://www.figma.com/design/rNOGMwFdWB4gnKieJfXOdb) (v1.1.0) |
 
 ## 8. Work breakdown structure
 
@@ -133,14 +135,17 @@ flowchart TD
 | M3 | Server feature-complete, unit tests green | Done |
 | M4 | Client feature-complete, crossplay verified | Done |
 | M5 | Deployed, documentation complete | Done (v1.0.0, 2026-11-19) |
-| M6 | Lobby redesign, Netlify + Render split | Done (unreleased) |
+| M6 | Lobby redesign, Netlify + Render split | Done |
+| M7 | Game research, v1.1 game feel and How to play, Figma design file | Done (v1.1.0, 2026-12-11) |
 
 ## 10. Roles
 
-| Role | Responsibility |
+| Member | Main contributions (from the commit history and v1.1 work) |
 |---|---|
-| Developer | Requirements, design, implementation, testing, deployment |
-| Instructor / reviewer | Review of requirements, design and final demo |
+| M. Najam-ul-Hassan | v1.0 requirements, system design, authoritative server, browser client, tests, deployment (Docker, Render, Netlify), lobby redesign |
+| Shaheer Muzaffar | Repository owner; initial project setup and commits; integration and documentation fixes |
+| M. Alrayyan Umar | v1.1: game research ([00](00-research.md)), game-feel effects (`effects.js`), How to play dialog, hit-event damage data, tests T-43 to T-49, Figma UI/UX design file |
+| Instructor / reviewer (Sadaqat Ali) | Review of requirements, design and final demo |
 
 ## 11. Risk register
 
@@ -157,4 +162,4 @@ flowchart TD
 
 ## 12. Tools
 
-Git and GitHub, Node.js, Socket.IO, Render, Netlify, Docker, Playwright (manual multi-browser checks), Figma (lobby design).
+Git and GitHub, Node.js, Socket.IO, Render, Netlify, Docker, Playwright (manual multi-browser checks), Figma (lobby design; full UI/UX file for v1.1: [Maze Brawl · UI/UX design](https://www.figma.com/design/rNOGMwFdWB4gnKieJfXOdb)).
