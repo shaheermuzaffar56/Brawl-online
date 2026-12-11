@@ -4,9 +4,10 @@ import { buildMap } from '/shared/maps.js';
 import { moveEntity, isSolidPoint } from '/shared/physics.js';
 import { Input } from './input.js';
 import { renderMapImage, drawFrame } from './renderer.js';
+import { Effects } from './effects.js';
 import {
   profile, initLobby, setNetStatus, setLobbyError, renderMatchList, showLobby, toast,
-  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud,
+  addFeed, pruneFeed, clearFeed, flashHitmarker, setMatchInfo, updateHud, showStreak, initHowTo,
 } from './ui.js';
 
 /**
@@ -35,6 +36,11 @@ let pending = [], seq = 0, swapQueued = false, showBoard = false;
 let pred = null, corr = { x: 0, y: 0 }, meWasAlive = false;
 let particles = [], seenProjectiles = new Set(), hitFlash = new Map();
 let ping = 0, busy = false;
+// v1.1 game feel
+const fx = new Effects();
+let aliveBefore = new Map(), sparked = new Set(), streak = { count: 0, at: 0 }, lastCamera = { x: 0, y: 0 };
+const STREAK_WINDOW_MS = 4000;
+const STREAK_NAMES = { 2: 'Double kill', 3: 'Triple kill' };
 
 function drawLobbyBattle(now) {
   const t = now / 1000;
@@ -141,6 +147,8 @@ async function enter(event, payload) {
   enterMatch(res);
 }
 
+initHowTo();
+
 const lobby = initLobby({
   onProfile: () => { if (socket.connected) socket.emit('profile:set', profile, () => {}); },
   onQuick: () => enter('match:quick', { ...lobby.options, visibility: 'public', bots: true }),
@@ -159,6 +167,7 @@ function enterMatch(info) {
   mapImage = renderMapImage(map);
   snapshots = []; pending = []; particles = []; seenProjectiles = new Set(); hitFlash = new Map();
   pred = null; corr = { x: 0, y: 0 }; meWasAlive = false; showBoard = false; swapQueued = false;
+  fx.reset(); aliveBefore = new Map(); sparked = new Set(); streak = { count: 0, at: 0 };
   input.reset();
   input.active = true;
   clearFeed();
@@ -248,18 +257,63 @@ function burst(x, y, r) {
   particles.push({ x, y, vx: 0, vy: 0, life: 0.3, max: 0.3, r, ring: true });
 }
 
+/** A fighter is eliminated: pieces in their suit colour fly out. */
+function deathBurst(x, y, color) {
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3, s = 80 + Math.random() * 180;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.55, max: 0.55, r: 4 + Math.random() * 5, col: i % 3 ? color : '#1d1f1c' });
+  }
+  particles.push({ x, y, vx: 0, vy: 0, life: 0.35, max: 0.35, r: 42, ring: true });
+}
+
+/** A bullet stops at a wall: a few short sparks bounce back. */
+function impactSparks(x, y, vx, vy) {
+  const back = Math.atan2(-vy, -vx);
+  for (let i = 0; i < 5; i++) {
+    const a = back + (Math.random() - 0.5) * 2, s = 60 + Math.random() * 120;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.14, max: 0.14, r: 2 + Math.random() * 1.5, col: '#ffe27a' });
+  }
+}
+
+function countStreak(now) {
+  streak.count = now - streak.at < STREAK_WINDOW_MS ? streak.count + 1 : 1;
+  streak.at = now;
+  if (streak.count >= 2) showStreak(STREAK_NAMES[streak.count] || 'Rampage');
+}
+
 function handleEvent(e) {
   if (!match || !e) return;
   switch (e.type) {
-    case 'explosion': burst(e.x, e.y, e.r); break;
-    case 'hit':
-      hitFlash.set(e.targetId, performance.now());
-      if (e.attackerId === meId && e.targetId !== meId) flashHitmarker();
+    case 'explosion': {
+      burst(e.x, e.y, e.r);
+      const d = Math.hypot(e.x - lastCamera.x, e.y - lastCamera.y);
+      if (d < 520) fx.addTrauma(0.55 * (1 - d / 520));
       break;
-    case 'kill':
+    }
+    case 'hit': {
+      const now = performance.now();
+      hitFlash.set(e.targetId, now);
+      if (e.attackerId === meId && e.targetId !== meId) {
+        flashHitmarker();
+        if (e.dmg) fx.damageNumber(e.targetId, e.x, e.y, e.dmg, now);
+      }
+      if (e.targetId === meId && e.dmg) {
+        fx.hurtFlash(e.dmg);
+        fx.addTrauma(Math.min(0.35, e.dmg / 120));
+      }
+      break;
+    }
+    case 'kill': {
       addFeed(e.self ? `${e.victimName} blew themselves up` : `${e.killerName} ▸ ${e.victimName}`);
-      if (e.killerId === meId && !e.self) toast(`You eliminated ${e.victimName}`);
+      const victim = latest()?.pl.find((p) => p.i === e.victimId);
+      if (victim) deathBurst(victim.x, victim.y, victim.c);
+      if (e.victimId === meId) fx.addTrauma(0.6);
+      if (e.killerId === meId && !e.self) {
+        toast(`You eliminated ${e.victimName}`);
+        countStreak(performance.now());
+      }
       break;
+    }
     case 'pickup': if (e.playerId === meId) toast('Picked up a weapon · Q / Swap to switch'); break;
     case 'join': if (e.id !== meId) addFeed(`${e.name} joined`); break;
     case 'leave': addFeed(`${e.name} left`); break;
@@ -308,13 +362,26 @@ function frame(now) {
       p.a = input.aim;
     }
   }
-  const camera = players.find((p) => p.i === meId) || { x: (MAP_W * TILE) / 2, y: (MAP_H * TILE) / 2 };
+  // Respawn rings: a fighter who was dead in the last frame is alive now
+  for (const p of players) {
+    if (aliveBefore.get(p.i) === false && p.al) fx.spawnRing(p.x, p.y, p.c);
+    aliveBefore.set(p.i, !!p.al);
+  }
+  fx.update(dt);
+
+  const focus = players.find((p) => p.i === meId) || { x: (MAP_W * TILE) / 2, y: (MAP_H * TILE) / 2 };
+  lastCamera = { x: focus.x, y: focus.y };
+  const shake = fx.shakeOffset(now);
+  const camera = { x: focus.x + shake.x, y: focus.y + shake.y };
 
   const snapAge = (now - snapshots[snapshots.length - 1].recv) / 1000;
   const projectiles = [];
   for (const p of d.pr) {
     const x = p.x + p.vx * snapAge, y = p.y + p.vy * snapAge;
-    if (p.k !== 'g' && isSolidPoint(map, x, y)) continue;
+    if (p.k !== 'g' && isSolidPoint(map, x, y)) {
+      if (p.k === 'b' && !sparked.has(p.i)) { sparked.add(p.i); impactSparks(x, y, p.vx, p.vy); }
+      continue;
+    }
     if (!seenProjectiles.has(p.i)) {
       seenProjectiles.add(p.i);
       particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.06, max: 0.06, r: p.k === 'r' ? 12 : 7, col: '#ffe27a' });
@@ -322,6 +389,7 @@ function frame(now) {
     projectiles.push({ ...p, x, y });
   }
   if (seenProjectiles.size > 2000) seenProjectiles = new Set(d.pr.map((p) => p.i));
+  if (sparked.size > 500) sparked = new Set();
 
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt; }
   particles = particles.filter((p) => p.life > 0);
@@ -330,7 +398,9 @@ function frame(now) {
   drawFrame(ctx, view, {
     map, mapImage, camera, players, projectiles, pickups, particles, now,
     teams: match.mode === 'tdm', meId, sticks: input.sticks, touch: input.touch,
+    worldFx: (c) => fx.drawWorld(c),
   });
+  fx.drawScreen(ctx, view, meSnap ? meSnap.hp : 100, meSnap ? meSnap.al : false, now);
 
   if (now - hudAt > 100) {
     hudAt = now;

@@ -2,6 +2,8 @@
 
 Covers the visual system, screen wireframes, navigation and map layouts. Source: `public/index.html`, `public/css/style.css`, `public/js/ui.js`, `public/js/renderer.js`. The lobby layout comes from a Figma design (commit `d4859ab`).
 
+**Figma file (v1.1):** [Maze Brawl · UI/UX design](https://www.figma.com/design/rNOGMwFdWB4gnKieJfXOdb). It contains design tokens bound to Figma variables (same names as the CSS custom properties), text styles, a component library (buttons, mode option, weapon tags, health bar, keys, toast, kill feed, streak banner, damage numbers), the user flow, low-fidelity wireframes, and editable high-fidelity screens: lobby on desktop and phone, the in-game HUD showing the v1.1 effects, and the How to play dialog.
+
 ## 1. Design principles
 
 | Principle | How it shows up |
@@ -245,6 +247,21 @@ Hedge maze in open grass with scattered rocks. Pickups: 2 × AR, 2 × shotgun, 2
 ![Streets map](assets/map-streets.svg)
 
 City blocks (solid buildings) with parked cars as cover; the outer border is buildings. Same pickup set.
+
+### 3.7 How to play dialog (v1.1)
+
+A native `<dialog>` opened by the "How to play" pill in the lobby header, and automatically once on the first visit (remembered in `localStorage` as `mb_seenHowTo`). Sections: Goal (both modes), Controls (PC and touch), Weapons (a table generated from `WEAPONS` in `shared/constants.js`), and Rules worth knowing. It closes with the × button, "Got it, let me play", Esc, or a click on the backdrop. It opens with a 220 ms scale (0.96 → 1) and fade using `--ease-out`; with reduced motion it only fades.
+
+### 3.8 Game-feel layer (v1.1)
+
+| Element | Where | Notes |
+|---|---|---|
+| Damage numbers | Above the enemy you hit | Yellow; 50+ damage is larger and orange; pellets merge |
+| Damage vignette | Screen edge | Red, fades in about 0.45 s; pulses below 30 HP |
+| Screen shake | Camera | Trauma model, max 14 px; off with reduced motion |
+| Death burst / respawn ring | World | Victim's suit colour / respawning fighter's colour |
+| Impact sparks | Where a bullet hits a wall | 5 sparks, 140 ms |
+| Streak banner | Upper centre | "Double kill", "Triple kill", "Rampage" |
 
 ## 5. Accessibility
 

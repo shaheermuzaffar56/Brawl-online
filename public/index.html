@@ -26,6 +26,7 @@
   <div id="matchInfo"></div>
   <div id="feed"></div>
   <div id="hitmark"></div>
+  <div id="streak" aria-live="polite"></div>
   <div class="hpw"><div id="hpb"><i></i></div><span id="hpt">100</span></div>
   <div id="wpn"><b id="wn">Pistol</b><span id="wa">∞</span><button id="bSwap" type="button" hidden>Swap (Q)</button><span id="ping"></span></div>
   <div id="help">WASD move · mouse aim · click shoot · Q swap · Tab scores</div>
@@ -58,9 +59,12 @@
         <span class="wordmark-kicker">Enter the arena</span>
         <h1>Maze <em>Brawl</em></h1>
       </div>
-      <div class="header-status">
-        <span class="live-dot" aria-hidden="true"></span>
-        <span id="net" class="net">Connecting…</span>
+      <div class="header-actions">
+        <button class="howto-button" type="button" data-open-howto aria-label="How to play"><span class="howto-full">How to play</span><span class="howto-short" aria-hidden="true">?</span></button>
+        <div class="header-status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="net" class="net">Connecting…</span>
+        </div>
       </div>
     </header>
 
@@ -138,6 +142,15 @@
   </main>
 </div>
 <div id="toast" role="status"></div>
+
+<dialog id="howto" aria-labelledby="howtoTitle">
+  <div class="howto-head">
+    <div><span class="card-kicker">Field manual</span><h2 id="howtoTitle">How to play</h2></div>
+    <button class="howto-close" type="button" data-close-howto aria-label="Close">×</button>
+  </div>
+  <div id="howtoBody"></div>
+  <button class="howto-go" type="button" data-close-howto>Got it, let me play</button>
+</dialog>
 
 <script src="/socket.io/socket.io.js"></script>
 <script type="module" src="/js/main.js"></script>

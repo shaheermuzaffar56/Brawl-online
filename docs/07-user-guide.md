@@ -55,6 +55,9 @@ flowchart TD
 
 ## 4. The screen during a match
 
+> **New in v1.1:** press **How to play** in the lobby header at any time for the rules, controls and weapon stats. During a match, yellow numbers show the damage you deal, the screen edge flashes red when you are hurt (and pulses when your health is low), and a banner appears when you get two or more eliminations within 4 seconds.
+
+
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ [Leave]        You 3 · Top 7 / 15        4:12     [Scores]   │

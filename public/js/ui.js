@@ -1,9 +1,10 @@
-import { COLORS, HATS, MODES, MAPS, WEAPONS, TEAM_COLORS, TEAM_NAMES } from '/shared/constants.js';
+import { COLORS, HATS, MODES, MAPS, WEAPONS, TEAM_COLORS, TEAM_NAMES, RESPAWN_MS, PICKUP_RESPAWN_MS, MAX_HP } from '/shared/constants.js';
 import { drawCharacter } from './renderer.js';
 
 /** DOM for the lobby and the in-game HUD. No game rules live here. */
 
 const $ = (s) => document.querySelector(s);
+const RESPAWN_SECONDS = RESPAWN_MS / 1000, PICKUP_SECONDS = PICKUP_RESPAWN_MS / 1000, MAX_HP_VALUE = MAX_HP;
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const store = {
@@ -194,4 +195,62 @@ export function updateHud({ snap, me, meId, match, showBoard, ping }) {
     `<tr class="${p.i === meId ? 'me' : ''}"><td><span class="dot" data-c="${esc(teams ? TEAM_COLORS[p.t] : p.c)}"></span>${esc(p.n)}${teams ? ` <small>(${TEAM_NAMES[p.t]})</small>` : ''}</td><td>${p.k}</td><td>${p.d}</td></tr>`).join('');
   for (const d of board.querySelectorAll('.dot')) d.style.background = d.dataset.c;
   $('#bhint').textContent = r.s === 'ended' ? `Next round in ${r.tl}s.` : match.practice ? 'Practice match against bots.' : `Share code ${match.code} so friends can join.`;
+}
+
+/* ------------------------------------------------- v1.1: streaks, guide */
+let streakTimer = 0;
+/** Kill-streak banner. A CSS transition (not keyframes) so rapid streaks retarget smoothly. */
+export function showStreak(text) {
+  const el = $('#streak');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(streakTimer);
+  streakTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+/** "How to play" dialog. Rules and weapon stats are read from shared/constants.js, so they never go out of date. */
+export function initHowTo() {
+  const dlg = $('#howto');
+  const perSecond = (w) => (w.pel ? `${(1 / w.rate).toFixed(1)} (${w.pel} pellets)` : (1 / w.rate).toFixed(1));
+  const notes = {
+    pistol: 'Always in your hand. Never runs out.',
+    ar: 'Fast and steady. Best at medium range.',
+    sg: 'Huge damage up close, weak far away.',
+    rpg: 'Rocket explodes on impact. Blast hurts you too.',
+    nade: 'Thrown to where you aim, explodes after a short fuse.',
+  };
+  const weaponRows = Object.entries(WEAPONS).map(([key, w]) => `
+    <tr><td><span class="wtag" style="--c:${w.color || '#cfd8cc'}">${esc(w.tag || 'PST')}</span>${esc(w.name)}</td>
+    <td>${w.dmg}${w.rad ? ' (blast)' : ''}</td><td>${perSecond(w)}</td><td>${w.mag ? w.mag : '∞'}</td><td>${esc(notes[key] || '')}</td></tr>`).join('');
+
+  $('#howtoBody').innerHTML = `
+    <section><h3>Goal</h3>
+      <p>Eliminate other fighters. Each elimination scores a point. The first to the score limit wins the round, or whoever leads when the 5-minute timer runs out. A new round starts automatically.</p>
+      <ul class="howto-modes">${Object.values(MODES).map((m) => `<li><b>${esc(m.name)}</b>${m.teams ? `Red vs Blue: first team to ${m.scoreLimit}` : `Every fighter for themselves: first to ${m.scoreLimit}`}</li>`).join('')}</ul>
+    </section>
+    <section><h3>Controls</h3>
+      <div class="howto-controls">
+        <div><b>PC</b><p><kbd>W A S D</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Click</kbd> fire · <kbd>Q</kbd> swap weapon · <kbd>Tab</kbd> scores</p></div>
+        <div><b>Phone and tablet</b><p>Left thumb moves. Right thumb aims, and pushing it to the edge fires. Tap Swap to change weapon.</p></div>
+      </div>
+    </section>
+    <section><h3>Weapons</h3>
+      <p>You start with the pistol. Glowing circles on the map are weapon pickups: walk over one to take it. Pickups come back ${PICKUP_SECONDS} seconds after someone takes them.</p>
+      <div class="howto-table"><table><thead><tr><th>Weapon</th><th>Damage</th><th>Shots/s</th><th>Ammo</th><th>Notes</th></tr></thead><tbody>${weaponRows}</tbody></table></div>
+    </section>
+    <section><h3>Rules worth knowing</h3>
+      <ul>
+        <li>Everyone has ${MAX_HP_VALUE} health. You respawn ${RESPAWN_SECONDS} seconds after being eliminated, with the pistol.</li>
+        <li>Walls and buildings stop bullets. Use the maze for cover.</li>
+        <li>Your own rockets and grenades hurt you at half damage.</li>
+        <li>In Team deathmatch, team-mates can't hurt each other.</li>
+        <li>Bots fill empty slots and leave when real players join.</li>
+      </ul>
+    </section>`;
+
+  const open = () => { if (!dlg.open) dlg.showModal(); store.set('seenHowTo', true); };
+  for (const b of document.querySelectorAll('[data-open-howto]')) b.addEventListener('click', open);
+  for (const b of dlg.querySelectorAll('[data-close-howto]')) b.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // click on the backdrop
+  if (!store.get('seenHowTo', false)) setTimeout(open, 400); // first visit only
 }
