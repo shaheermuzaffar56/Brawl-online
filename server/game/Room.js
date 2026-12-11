@@ -290,8 +290,13 @@ export class Room {
 
   damage(target, amount, attackerId, weapon, t) {
     if (!target.alive || this.round.state !== 'playing') return;
+    const dealt = Math.min(amount, target.hp);
     target.hp -= amount;
-    this.onEvent('hit', { attackerId, targetId: target.id });
+    // dmg, x and y let clients draw floating damage numbers (v1.1)
+    this.onEvent('hit', {
+      attackerId, targetId: target.id,
+      dmg: Math.round(dealt), x: Math.round(target.x), y: Math.round(target.y),
+    });
     if (target.hp > 0) return;
 
     target.hp = 0;
