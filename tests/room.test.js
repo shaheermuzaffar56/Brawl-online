@@ -74,6 +74,25 @@ test('pistol bullets damage the target and respect fire rate', () => {
   assert.equal(b.hp, 100 - hits * WEAPONS.pistol.dmg);
 });
 
+test('T-43 hit events carry the damage dealt and the target position for damage numbers', () => {
+  const { room, events } = makeRoom();
+  const { b } = duel(room);
+  room.damage(b, 18, 'a', 'pistol', 1_000_000);
+  const hit = events.find((e) => e.type === 'hit' && e.targetId === 'b');
+  assert.equal(hit.dmg, 18);
+  assert.equal(hit.x, 450);
+  assert.equal(hit.y, 984);
+});
+
+test('T-44 damage numbers never exceed the health the target had left', () => {
+  const { room, events } = makeRoom();
+  const { b } = duel(room);
+  b.hp = 10;
+  room.damage(b, 95, 'a', 'rpg', 1_000_000);
+  const hit = events.find((e) => e.type === 'hit' && e.targetId === 'b');
+  assert.equal(hit.dmg, 10);
+});
+
 test('killing a player scores, records the death and respawns after the delay', () => {
   const { room, events, advance } = makeRoom();
   const { a, b } = duel(room);
